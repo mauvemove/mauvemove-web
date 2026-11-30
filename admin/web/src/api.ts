@@ -194,8 +194,8 @@ export interface ApiStatus {
   /** data.go.kr 업종 API 경로 (general_restaurants 등) */
   code: string;
   name: string;
-  /** never = 아직 한 번도 수집하지 않음 */
-  status: "ok" | "failed" | "never";
+  /** never = 아직 한 번도 수집하지 않음, stopped = 수집을 멈춘 업종 (실패로 세지 않음) */
+  status: "ok" | "failed" | "never" | "stopped";
   last_run_at: string | null;
   /** 마지막 회차의 조각(업종 × 자치단체) 수와 그중 오류가 남은 조각 수 */
   chunks: number;
@@ -214,8 +214,10 @@ export interface ApisStatus {
   ok: number;
   failed: number;
   never: number;
+  /** 수집 중단 업종 수 (서버가 예전 버전이면 없다) */
+  stopped?: number;
   total_rows: number;
-  /** 실패 → 기록 없음 → 성공 순 */
+  /** 실패 → 기록 없음 → 성공 → 수집 중단 순 */
   apis: ApiStatus[];
 }
 

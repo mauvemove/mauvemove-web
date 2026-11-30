@@ -6,6 +6,7 @@ const STATUS: Record<ApiStatus["status"], { icon: string; label: string; cls: st
   failed: { icon: "✕", label: "실패", cls: "badge bad" },
   never: { icon: "–", label: "기록 없음", cls: "badge" },
   ok: { icon: "✓", label: "성공", cls: "badge good" },
+  stopped: { icon: "‖", label: "수집 중단", cls: "badge" },
 };
 
 /** 처음에는 문제 있는 API 와 성공 몇 개만 보여 주고, 나머지는 "모두 보기"로 편다. */
@@ -18,9 +19,11 @@ export default function ApisCard() {
   const notConfigured = apis.error?.code === "not_configured";
   const data = apis.data;
   const rows = data?.apis ?? [];
-  const problems = rows.filter((a) => a.status !== "ok");
+  // 수집을 멈춘 업종(stopped)은 문제가 아니므로 맨 아래, 접힌 쪽에 둔다.
+  const problems = rows.filter((a) => a.status === "failed" || a.status === "never");
   const oks = rows.filter((a) => a.status === "ok");
-  const shown = all ? rows : [...problems, ...oks.slice(0, COLLAPSED_OK)];
+  const stopped = rows.filter((a) => a.status === "stopped");
+  const shown = all ? [...problems, ...oks, ...stopped] : [...problems, ...oks.slice(0, COLLAPSED_OK)];
 
   return (
     <section className="card">
@@ -57,6 +60,10 @@ export default function ApisCard() {
             <dd>{count(data.never)}개</dd>
           </div>
           <div>
+            <dt>수집 중단</dt>
+            <dd className="muted">{count(data.stopped ?? stopped.length)}개</dd>
+          </div>
+          <div>
             <dt>누적 건수</dt>
             <dd>{count(data.total_rows)}건</dd>
           </div>
@@ -79,7 +86,8 @@ export default function ApisCard() {
             </thead>
             <tbody>
               {shown.map((a) => {
-                const s = STATUS[a.status];
+                const s = STATUS[a.status] ?? STATUS.never;
+                const isStopped = a.status === "stopped";
                 return (
                   <tr key={a.code} className={a.status === "failed" ? "row-bad" : undefined}>
                     <td>
@@ -90,13 +98,13 @@ export default function ApisCard() {
                     <td>
                       {a.name}
                       <div className="muted small mono">{a.code}</div>
-                      {a.error && <div className="job-error">{a.error}</div>}
+                      {a.error && !isStopped && <div className="job-error">{a.error}</div>}
                     </td>
                     <td>{dateTime(a.last_run_at)}</td>
                     <td className="num">{count(a.fetched)}</td>
                     <td className="num">{count(a.inserted)}</td>
                     <td className="num">{count(a.total_rows)}</td>
-                    <td className={a.failed_chunks > 0 ? "num bad" : "num"}>
+                    <td className={a.failed_chunks > 0 && !isStopped ? "num bad" : "num"}>
                       {count(a.failed_chunks)} / {count(a.chunks)}
                     </td>
                   </tr>
@@ -108,10 +116,10 @@ export default function ApisCard() {
       )}
       {rows.length > shown.length && (
         <button type="button" className="more" onClick={() => setAll(true)}>
-          성공한 API {count(rows.length - shown.length)}개 더 보기
+          성공{stopped.length > 0 ? "·수집 중단" : ""} API {count(rows.length - shown.length)}개 더 보기
         </button>
       )}
-      {all && oks.length > COLLAPSED_OK && (
+      {all && oks.length + stopped.length > COLLAPSED_OK && (
         <button type="button" className="more" onClick={() => setAll(false)}>
           접기
         </button>
