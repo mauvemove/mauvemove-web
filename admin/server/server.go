@@ -60,6 +60,10 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /api/opencall/contacts/{id}/reply", s.handleOpencallContactReply)
 	mux.HandleFunc("PATCH /api/opencall/contacts/{id}", s.handleOpencallContactStatus)
 	mux.HandleFunc("GET /api/opencall/referrals", s.handleOpencallReferrals)
+	mux.HandleFunc("GET /api/opencall/referral-codes", s.handleOpencallReferralCodes)
+	mux.HandleFunc("POST /api/opencall/referral-codes", s.handleOpencallReferralCodeAdd)
+	mux.HandleFunc("PATCH /api/opencall/referral-codes/{code}", s.handleOpencallReferralCodeUpdate)
+	mux.HandleFunc("DELETE /api/opencall/referral-codes/{code}", s.handleOpencallReferralCodeDelete)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "없는 API 입니다.")
 	})
