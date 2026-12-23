@@ -45,8 +45,8 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
   return request<T>(path, { signal, headers: { Accept: "application/json" } });
 }
 
-/** 바꾸는 요청 (POST·PATCH). 본문은 JSON 으로 보낸다. */
-export async function apiSend<T>(method: "POST" | "PATCH", path: string, body: unknown): Promise<T> {
+/** 바꾸는 요청 (POST·PATCH·DELETE). 본문은 JSON 으로 보낸다 (DELETE 도 빈 객체를 보낸다: 서버가 JSON 요청만 받는다). */
+export async function apiSend<T>(method: "POST" | "PATCH" | "DELETE", path: string, body: unknown): Promise<T> {
   return request<T>(path, {
     method,
     headers: { Accept: "application/json", "Content-Type": "application/json" },
@@ -352,6 +352,23 @@ export interface ContactReplyResult {
   push_sent: boolean;
   /** 사용자가 적은 답장 메일로 보냈는지 */
   mail_sent: boolean;
+}
+
+/** 오픈콜 /api/admin/referral-codes: 등록한 추천 코드. 여기 있고 켜진 코드만 가입자가 넣을 수 있다 (DW 2026-12-23) */
+export interface ReferralCode {
+  code: string;
+  /** 어디에 쓰는 코드인지 (관리자만 본다) */
+  memo: string;
+  /** 꺼 두면 새로 넣을 수 없다 */
+  enabled: boolean;
+  /** 이 코드를 넣은 사람 수 */
+  count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReferralCodeList {
+  codes: ReferralCode[] | null;
 }
 
 /** 오픈콜 GET /api/admin/referrals. 규칙은 opencall-server docs/REFERRAL.md */

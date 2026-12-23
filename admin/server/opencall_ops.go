@@ -146,6 +146,103 @@ func (s *server) handleOpencallReferrals(w http.ResponseWriter, r *http.Request)
 	s.callOpencall(w, r, http.MethodGet, "/api/admin/referrals", q, nil, "추천 코드 현황")
 }
 
+// ─── 추천 코드 목록 (DW 2026-12-23): 여기 등록해 켜 둔 코드만 가입자가 넣을 수 있다 ───
+// 오픈콜 /api/admin/referral-codes. 답은 언제나 고친 뒤의 목록 {"codes": [...]}.
+
+const maxReferralMemoRunes = 100 // 오픈콜 referral.MemoMax 와 같다
+
+// handleOpencallReferralCodes GET /api/opencall/referral-codes
+func (s *server) handleOpencallReferralCodes(w http.ResponseWriter, r *http.Request) {
+	s.callOpencall(w, r, http.MethodGet, "/api/admin/referral-codes", nil, nil, "추천 코드 목록")
+}
+
+// referralCodeBody 는 추가·수정 본문이다. 없는 칸(nil)은 보내지 않는다.
+type referralCodeBody struct {
+	Code    *string `json:"code,omitempty"`
+	Memo    *string `json:"memo,omitempty"`
+	Enabled *bool   `json:"enabled,omitempty"`
+}
+
+// clean 은 코드를 소문자로 맞추고 값을 검사한다.
+func (b *referralCodeBody) clean(w http.ResponseWriter) bool {
+	if b.Code != nil {
+		c := strings.ToLower(strings.TrimSpace(*b.Code))
+		if !referralPattern.MatchString(c) {
+			writeError(w, http.StatusBadRequest, "bad_request", "추천 코드는 영문 소문자·숫자 1~10자입니다.")
+			return false
+		}
+		b.Code = &c
+	}
+	if b.Memo != nil {
+		m := strings.TrimSpace(*b.Memo)
+		if utf8.RuneCountInString(m) > maxReferralMemoRunes {
+			writeError(w, http.StatusBadRequest, "bad_request", fmt.Sprintf("메모는 %d자까지 쓸 수 있습니다.", maxReferralMemoRunes))
+			return false
+		}
+		b.Memo = &m
+	}
+	return true
+}
+
+// handleOpencallReferralCodeAdd POST /api/opencall/referral-codes {"code","memo"?,"enabled"?}
+func (s *server) handleOpencallReferralCodeAdd(w http.ResponseWriter, r *http.Request) {
+	var in referralCodeBody
+	if !readJSONBody(w, r, &in) {
+		return
+	}
+	if in.Code == nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "추천 코드를 적어 주세요.")
+		return
+	}
+	if !in.clean(w) {
+		return
+	}
+	s.callOpencall(w, r, http.MethodPost, "/api/admin/referral-codes", nil, in, "추천 코드 추가 결과")
+}
+
+// handleOpencallReferralCodeUpdate PATCH /api/opencall/referral-codes/{code} {"code"?,"memo"?,"enabled"?}
+func (s *server) handleOpencallReferralCodeUpdate(w http.ResponseWriter, r *http.Request) {
+	code, ok := referralCodeParam(w, r)
+	if !ok {
+		return
+	}
+	var in referralCodeBody
+	if !readJSONBody(w, r, &in) {
+		return
+	}
+	if in.Code == nil && in.Memo == nil && in.Enabled == nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "바꿀 값이 없습니다.")
+		return
+	}
+	if !in.clean(w) {
+		return
+	}
+	s.callOpencall(w, r, http.MethodPatch, "/api/admin/referral-codes/"+code, nil, in, "추천 코드 수정 결과")
+}
+
+// handleOpencallReferralCodeDelete DELETE /api/opencall/referral-codes/{code}
+// 본문은 쓰지 않지만 다른 바꾸는 요청처럼 JSON Content-Type 을 요구한다 (CSRF, readJSONBody 설명).
+func (s *server) handleOpencallReferralCodeDelete(w http.ResponseWriter, r *http.Request) {
+	code, ok := referralCodeParam(w, r)
+	if !ok {
+		return
+	}
+	var in struct{}
+	if !readJSONBody(w, r, &in) {
+		return
+	}
+	s.callOpencall(w, r, http.MethodDelete, "/api/admin/referral-codes/"+code, nil, nil, "추천 코드 삭제 결과")
+}
+
+func referralCodeParam(w http.ResponseWriter, r *http.Request) (string, bool) {
+	code := r.PathValue("code")
+	if !referralPattern.MatchString(code) {
+		writeError(w, http.StatusBadRequest, "bad_request", "추천 코드는 영문 소문자·숫자 1~10자입니다.")
+		return "", false
+	}
+	return code, true
+}
+
 func contactID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	id := r.PathValue("id")
 	if n, err := strconv.ParseInt(id, 10, 64); err != nil || n <= 0 {

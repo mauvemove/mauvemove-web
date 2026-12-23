@@ -46,6 +46,19 @@ func fakeOpencallOps(t *testing.T) *httptest.Server {
 		echo(w, r)
 	})
 	mux.HandleFunc("GET /api/admin/referrals", echo)
+	mux.HandleFunc("GET /api/admin/referral-codes", echo)
+	mux.HandleFunc("POST /api/admin/referral-codes", func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(raw), `"dup"`) {
+			w.WriteHeader(http.StatusConflict)
+			_, _ = w.Write([]byte(`{"code":"CODE_EXISTS","message":"이미 있는 코드예요"}`))
+			return
+		}
+		r.Body = io.NopCloser(strings.NewReader(string(raw)))
+		echo(w, r)
+	})
+	mux.HandleFunc("PATCH /api/admin/referral-codes/{code}", echo)
+	mux.HandleFunc("DELETE /api/admin/referral-codes/{code}", echo)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
@@ -92,6 +105,21 @@ func TestOpencallContactsProxy(t *testing.T) {
 			map[string]string{"path": "/api/admin/referrals", "query": "code=abc1&limit=100"}},
 		{"referrals bad code", "GET", "/api/opencall/referrals?code=a-b", "", "", 400, nil},
 		{"referrals bad limit", "GET", "/api/opencall/referrals?limit=0", "", "", 400, nil},
+		{"codes", "GET", "/api/opencall/referral-codes", "", "", 200, map[string]string{"path": "/api/admin/referral-codes"}},
+		{"code add", "POST", "/api/opencall/referral-codes", "application/json", `{"code":" chiefSEO ","memo":" 명함 "}`, 200,
+			map[string]string{"method": "POST", "path": "/api/admin/referral-codes", "body": `{"code":"chiefseo","memo":"명함"}`}},
+		{"code add without code", "POST", "/api/opencall/referral-codes", "application/json", `{"memo":"x"}`, 400, nil},
+		{"code add bad code", "POST", "/api/opencall/referral-codes", "application/json", `{"code":"a-b"}`, 400, nil},
+		{"code add form post", "POST", "/api/opencall/referral-codes", "application/x-www-form-urlencoded", `code=a`, 415, nil},
+		{"code add duplicate", "POST", "/api/opencall/referral-codes", "application/json", `{"code":"dup"}`, 409, nil},
+		{"code off", "PATCH", "/api/opencall/referral-codes/banchan", "application/json", `{"enabled":false}`, 200,
+			map[string]string{"method": "PATCH", "path": "/api/admin/referral-codes/banchan", "body": `{"enabled":false}`}},
+		{"code patch empty", "PATCH", "/api/opencall/referral-codes/banchan", "application/json", `{}`, 400, nil},
+		{"code patch long memo", "PATCH", "/api/opencall/referral-codes/banchan", "application/json", `{"memo":"` + strings.Repeat("가", 101) + `"}`, 400, nil},
+		{"code delete", "DELETE", "/api/opencall/referral-codes/banchan", "application/json", `{}`, 200,
+			map[string]string{"method": "DELETE", "path": "/api/admin/referral-codes/banchan", "body": ""}},
+		{"code delete without json", "DELETE", "/api/opencall/referral-codes/banchan", "", "", 415, nil},
+		{"code delete bad code", "DELETE", "/api/opencall/referral-codes/A-B", "application/json", `{}`, 400, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

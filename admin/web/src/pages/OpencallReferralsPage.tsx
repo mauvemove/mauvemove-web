@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { type ReferralReport, useApi } from "../api";
+import ReferralCodesCard from "../components/ReferralCodesCard";
 import { count, dateTime, percent } from "../format";
 
 const LIMIT = 200;
@@ -32,6 +33,7 @@ export default function OpencallReferralsPage() {
   return (
     <>
       <h1>오픈콜 추천 코드</h1>
+      <ReferralCodesCard onChanged={report.reload} />
       <section className="card">
         <header className="card-head">
           <h2>코드별 가입</h2>
