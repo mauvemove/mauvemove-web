@@ -478,6 +478,14 @@ export interface OverviewReport {
   summary: string;
   alerts: OverviewAlert[];
   sections: OverviewSection[];
+  /** 그날까지 14일 추이 (오래된 날부터). 옛 서버에는 없다. */
+  trend?: OverviewTrend;
+}
+
+export interface OverviewTrend {
+  /** YYYY-MM-DD */
+  days: string[];
+  series: { key: string; label: string; unit: string; values: number[] }[];
 }
 
 // ─── 회원조회 (DW 2026-12-29, 조회만) ─────────────────────────────────────

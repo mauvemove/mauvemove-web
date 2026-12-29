@@ -835,3 +835,228 @@ button.primary {
 .overview-section th:first-child {
   width: 50%;
 }
+
+/* 오늘의 요약: 한눈에 (DW 2026-12-29) */
+.dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--good);
+}
+
+.dot-warn {
+  background: #b35c00;
+}
+
+.dot-bad {
+  background: var(--bad);
+}
+
+.overview .summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.overview .summary.lv-good {
+  background: color-mix(in srgb, var(--good) 12%, var(--surface));
+}
+
+.overview .summary.lv-warn {
+  background: color-mix(in srgb, #b35c00 12%, var(--surface));
+}
+
+.overview .alerts {
+  list-style: none;
+  padding-left: 0;
+}
+
+.overview .alerts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.kpi {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px 8px;
+}
+
+.kpi-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-unit {
+  font-size: 14px;
+  font-weight: 600;
+  margin-left: 2px;
+}
+
+.bars {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin-top: 6px;
+}
+
+.bars .bar {
+  fill: color-mix(in srgb, var(--accent) 40%, var(--surface));
+}
+
+.bars .bar-now {
+  fill: var(--accent);
+}
+
+.bars .bar-base {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.bars-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.lights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 6px 16px;
+  margin: 4px 0 12px;
+}
+
+.light > span:nth-child(2) {
+  white-space: nowrap;
+}
+
+.light {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.light .small {
+  margin-left: auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overview-details > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+  padding: 4px 0;
+}
+
+/* 회원 목록 기호 (DW 2026-12-29) */
+.members th.email,
+.members td.email {
+  max-width: 190px;
+  width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.members .center {
+  text-align: center;
+}
+
+/* 등급 기호는 글꼴에 기대지 않고 CSS 로 그린다: 무료 빈 원 · 정기 찬 원 · 프리미엄 마름모 · 무료 명단 반쯤 찬 원 */
+.tier-mark {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  vertical-align: middle;
+}
+
+.tier-regular {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.tier-premium {
+  border-color: #a16207;
+  background: #a16207;
+  border-radius: 2px;
+  transform: rotate(45deg) scale(0.9);
+}
+
+.tier-free {
+  border-color: var(--good);
+  background: linear-gradient(90deg, var(--good) 50%, transparent 50%);
+}
+
+.provider-marks {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.provider-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--muted);
+}
+
+.pv-kakao {
+  background: #fee500;
+  color: #191600;
+}
+
+.pv-naver {
+  background: #03c75a;
+}
+
+.pv-google {
+  background: #fff;
+  color: #4285f4;
+  border: 1px solid var(--border);
+}
+
+.pv-apple {
+  background: #000;
+}
+
+.pv-web {
+  background: var(--accent);
+}
+
+.legend span {
+  white-space: nowrap;
+}
+
+.legend .tier-mark,
+.legend .provider-mark {
+  vertical-align: middle;
+}

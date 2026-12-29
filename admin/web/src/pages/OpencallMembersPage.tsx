@@ -12,11 +12,44 @@ import {
   apiSend,
   useApi,
 } from "../api";
-import { count, dateTime, won } from "../format";
+import { count, phone, shortArea, slashDateTime, slashDay, won } from "../format";
 
 const PAGE_SIZE = 50;
 
 const TIER_CLASS: Record<Tier, string> = { guest: "badge", regular: "badge good", premium: "badge good", free: "badge" };
+
+/** 목록에서 등급·로그인은 기호로 (DW 2026-12-29). 마우스를 올리면 이름이 보이고, 목록 위에 범례가 있다. */
+
+const PROVIDER_MARK: Record<string, string> = { kakao: "K", naver: "N", google: "G", apple: "A", device: "?", web: "W", test: "T" };
+
+function TierMark({ tier }: { tier: Tier }) {
+  const name = TIER_NAMES[tier] ?? tier;
+  return (
+    <span className={`tier-mark tier-${tier}`} title={name} role="img" aria-label={name} />
+  );
+}
+
+function ProviderMarks({ list }: { list: string[] }) {
+  if (list.length === 0) return <>-</>;
+  return (
+    <span className="provider-marks">
+      {list.map((p) => {
+        const name = PROVIDER_NAMES[p] ?? p;
+        return (
+          <span key={p} className={`provider-mark pv-${p}`} title={name} aria-label={name}>
+            {PROVIDER_MARK[p] ?? p.slice(0, 1).toUpperCase()}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+function areasText(areas: string[]): string {
+  if (areas.length === 0) return "-";
+  const first = shortArea(areas[0]!);
+  return areas.length === 1 ? first : `${first} 외 ${areas.length - 1}`;
+}
 
 const SUB_STATUS: Record<string, string> = {
   active: "이용 중",
@@ -32,14 +65,8 @@ const PLAN_NAMES: Record<string, string> = { regular: "정기 업종 1개", regu
 
 const CONTACT_STATUS: Record<string, string> = { open: "답 안 함", answered: "답함", closed: "닫음" };
 
-function providers(list: string[]): string {
-  return list.map((p) => PROVIDER_NAMES[p] ?? p).join(" · ") || "-";
-}
-
-function day(iso: string | null): string {
-  if (!iso) return "-";
-  return new Date(iso).toLocaleDateString("ko-KR", { year: "numeric", month: "short", day: "numeric" });
-}
+const day = slashDay;
+const dateTime = slashDateTime;
 
 /** 오픈콜 회원조회 (조회만): 검색 → 목록 → 한 명 보기. 연락처는 가려져 있고 "전체 보기"를 누르면 열린다 (본 기록이 남는다). */
 export default function OpencallMembersPage() {
@@ -119,6 +146,18 @@ export default function OpencallMembersPage() {
           </form>
           <span className="muted small">{list.data && `${count(total)}명`}</span>
         </header>
+        <p className="legend muted small">
+          등급 {TIERS.map((t) => (
+            <span key={t}>
+              <TierMark tier={t} /> {TIER_NAMES[t]}{" "}
+            </span>
+          ))}
+          · 로그인 {["kakao", "naver", "google", "apple", "device", "web"].map((p) => (
+            <span key={p}>
+              <ProviderMarks list={[p]} /> {PROVIDER_NAMES[p]}{" "}
+            </span>
+          ))}
+        </p>
 
         {!list.loading && notConfigured && <p className="notice">오픈콜 관리자 API 가 아직 연결되지 않았습니다.</p>}
         {!list.loading && list.error && !notConfigured && <p className="notice error">{list.error.message}</p>}
@@ -132,9 +171,9 @@ export default function OpencallMembersPage() {
                 <tr>
                   <th className="num">번호</th>
                   <th>닉네임</th>
-                  <th>등급</th>
+                  <th className="center">등급</th>
                   <th>로그인</th>
-                  <th>이메일</th>
+                  <th className="email">이메일</th>
                   <th>지역</th>
                   <th>가입</th>
                   <th>최근 접속</th>
@@ -151,12 +190,16 @@ export default function OpencallMembersPage() {
                       {m.is_test && <span className="badge"> 테스트</span>}
                       {m.deleted && <span className="badge bad"> 탈퇴</span>}
                     </td>
-                    <td>
-                      <span className={TIER_CLASS[m.tier] ?? "badge"}>{TIER_NAMES[m.tier] ?? m.tier}</span>
+                    <td className="center">
+                      <TierMark tier={m.tier} />
                     </td>
-                    <td>{providers(m.providers)}</td>
-                    <td className="mono">{m.email || "-"}</td>
-                    <td>{m.areas.length === 0 ? "-" : m.areas.length === 1 ? m.areas[0] : `${m.areas[0]} 외 ${m.areas.length - 1}`}</td>
+                    <td>
+                      <ProviderMarks list={m.providers} />
+                    </td>
+                    <td className="mono email" title={m.email}>
+                      {m.email || "-"}
+                    </td>
+                    <td>{areasText(m.areas)}</td>
                     <td>{day(m.created_at)}</td>
                     <td>{dateTime(m.last_active_at)}</td>
                   </tr>
@@ -247,8 +290,8 @@ function MemberDetailCard({ id, onClose }: { id: number; onClose: () => void }) 
             {info ? (
               <dl className="facts detail-grid">
                 <Fact label="이메일 (전체)" value={info.emails.join(", ") || "-"} mono />
-                <Fact label="휴대폰" value={info.personal_phone || "-"} mono />
-                <Fact label="사업장 전화" value={info.business_phone || "-"} mono />
+                <Fact label="휴대폰" value={phone(info.personal_phone) || "-"} mono />
+                <Fact label="사업장 전화" value={phone(info.business_phone) || "-"} mono />
                 <Fact label="생년월일" value={info.birth_date || "-"} />
               </dl>
             ) : (
@@ -265,7 +308,7 @@ function MemberDetailCard({ id, onClose }: { id: number; onClose: () => void }) 
           <h3>지역·업종</h3>
           {m.selection ? (
             <p>
-              {m.selection.nationwide ? "전국" : m.selection.areas.join(", ")} · {m.selection.pack_names.join(", ") || "업종 없음"}
+              {m.selection.nationwide ? "전국" : m.selection.areas.map(shortArea).join(", ")} · {m.selection.pack_names.join(", ") || "업종 없음"}
               <span className="muted small">
                 {" "}
                 · 저장 {dateTime(m.selection.updated_at)} · 최근 30일 지역 교체 {m.selection.swaps_30d}번
@@ -362,9 +405,9 @@ function MemberDetailCard({ id, onClose }: { id: number; onClose: () => void }) 
             <dl className="facts detail-grid">
               <Fact label="상호" value={m.profile.business_name || "-"} />
               <Fact label="사업장 형태" value={m.profile.business_type || "-"} />
-              <Fact label="사업장 주소" value={m.profile.business_address || "-"} />
-              <Fact label="휴대폰" value={m.profile.personal_phone || "-"} mono />
-              <Fact label="사업장 전화" value={m.profile.business_phone || "-"} mono />
+              <Fact label="사업장 주소" value={shortArea(m.profile.business_address) || "-"} />
+              <Fact label="휴대폰" value={phone(m.profile.personal_phone) || "-"} mono />
+              <Fact label="사업장 전화" value={phone(m.profile.business_phone) || "-"} mono />
               <Fact label="답장 메일" value={m.profile.email || "-"} mono />
               <Fact label="태어난 해" value={m.profile.birth_year ? String(m.profile.birth_year) : "-"} />
             </dl>
