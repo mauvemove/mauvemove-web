@@ -3,6 +3,7 @@ import { type Loadable, type ServiceId, type ServiceStatus, useApi } from "./api
 import LottosmashPage from "./pages/LottosmashPage";
 import NongolbusPage from "./pages/NongolbusPage";
 import OpencallContactsPage from "./pages/OpencallContactsPage";
+import OpencallMembersPage from "./pages/OpencallMembersPage";
 import OpencallPage from "./pages/OpencallPage";
 import OpencallReferralsPage from "./pages/OpencallReferralsPage";
 
@@ -12,6 +13,7 @@ const SERVICES: { id: ServiceId; name: string; sub?: { path: string; name: strin
     id: "opencall",
     name: "오픈콜",
     sub: [
+      { path: "members", name: "회원" },
       { path: "contacts", name: "문의" },
       { path: "referrals", name: "추천 코드" },
     ],
@@ -69,6 +71,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Navigate to={`/${SERVICES[0].id}`} replace />} />
           <Route path="/opencall" element={<OpencallPage services={services} />} />
+          <Route path="/opencall/members" element={<OpencallMembersPage />} />
           <Route path="/opencall/contacts" element={<OpencallContactsPage />} />
           <Route path="/opencall/referrals" element={<OpencallReferralsPage />} />
           <Route path="/nongolbus" element={<NongolbusPage services={services} />} />

@@ -5,6 +5,7 @@ import ActivityCard from "../components/ActivityCard";
 import ApisCard from "../components/ApisCard";
 import DensityCard from "../components/DensityCard";
 import JobsCard from "../components/JobsCard";
+import OverviewCard from "../components/OverviewCard";
 import PeriodBar, { defaultPeriod, type Period } from "../components/PeriodBar";
 import StatusCard from "../components/StatusCard";
 import TierStatsCard from "../components/TierStatsCard";
@@ -30,6 +31,7 @@ export default function OpencallPage({ services }: { services: ServicesState }) 
   return (
     <>
       <h1>오픈콜</h1>
+      <OverviewCard />
       <StatusCard id="opencall" services={services} />
       <section className="card period">
         <header className="card-head">
