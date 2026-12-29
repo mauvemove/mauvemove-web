@@ -49,3 +49,60 @@ export function duration(ms: number): string {
   if (m < 60) return `${m}분 ${s % 60}초`;
   return `${Math.floor(m / 60)}시간 ${m % 60}분`;
 }
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** "2026/12/29" (DW 2026-12-29 회원 화면 날짜 표기). */
+export function slashDay(iso: string | null): string {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`;
+}
+
+/** "2026/12/29 14:05". */
+export function slashDateTime(iso: string | null): string {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  return `${slashDay(iso)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/**
+ * 전화번호에 '-' 를 넣는다: 02-1234-5678 · 010-1234-5678 · 032-876-5432 · 050-6858-0606 · 1588-1234.
+ * 이미 가려진 값(010-****-5678)이나 숫자가 아닌 값은 그대로 둔다. 오픈콜 서버 member.PhoneGroups 와 같은 규칙.
+ */
+export function phone(p: string): string {
+  if (!/^[0-9]+$/.test(p) || p.length < 8) return p;
+  if (p.length === 8 && !p.startsWith("0")) return `${p.slice(0, 4)}-${p.slice(4)}`;
+  const head = p.startsWith("02") ? 2 : p.startsWith("050") && p.length === 12 ? 4 : 3;
+  if (p.length <= head + 4) return p;
+  return `${p.slice(0, head)}-${p.slice(head, p.length - 4)}-${p.slice(-4)}`;
+}
+
+const SIDO_SHORT: Record<string, string> = {
+  서울특별시: "서울",
+  부산광역시: "부산",
+  대구광역시: "대구",
+  인천광역시: "인천",
+  광주광역시: "광주",
+  대전광역시: "대전",
+  울산광역시: "울산",
+  세종특별자치시: "세종",
+  경기도: "경기",
+  강원도: "강원",
+  강원특별자치도: "강원",
+  충청북도: "충북",
+  충청남도: "충남",
+  전라북도: "전북",
+  전북특별자치도: "전북",
+  전라남도: "전남",
+  경상북도: "경북",
+  경상남도: "경남",
+  제주특별자치도: "제주",
+};
+
+/** "인천광역시 연수구 송도동" → "인천 연수구 송도동" (DW 2026-12-29, 시·도는 앞 단어만). */
+export function shortArea(a: string): string {
+  const [first, ...rest] = a.trim().split(/\s+/);
+  const s = SIDO_SHORT[first ?? ""];
+  return s ? [s, ...rest].join(" ") : a;
+}

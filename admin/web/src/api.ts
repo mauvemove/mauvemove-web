@@ -441,3 +441,148 @@ export interface DensityStats {
   /** 사람 많은 순 */
   regions: DensityRegion[];
 }
+
+// ─── 오늘의 요약 (DW 2026-12-29) ─────────────────────────────────────────
+// 오픈콜 서버가 줄(라벨·값·색)까지 만들어 준다. 일간 메일과 같은 줄이라 화면은 그리기만 한다.
+
+export type OverviewLevel = "" | "good" | "warn" | "bad";
+
+export interface OverviewRow {
+  key: string;
+  label: string;
+  value: string;
+  num: number | null;
+  note?: string;
+  level?: OverviewLevel;
+}
+
+export interface OverviewSection {
+  key: string;
+  title: string;
+  rows: OverviewRow[];
+}
+
+export interface OverviewAlert {
+  section: string;
+  row: string;
+  level: OverviewLevel;
+  text: string;
+}
+
+export interface OverviewReport {
+  date: string;
+  /** 오늘이라 아직 하루가 끝나지 않음 (지금까지의 숫자) */
+  partial: boolean;
+  generated_at: string;
+  /** "이상 없음" 또는 "확인할 것 N개" */
+  summary: string;
+  alerts: OverviewAlert[];
+  sections: OverviewSection[];
+  /** 그날까지 14일 추이 (오래된 날부터). 옛 서버에는 없다. */
+  trend?: OverviewTrend;
+}
+
+export interface OverviewTrend {
+  /** YYYY-MM-DD */
+  days: string[];
+  series: { key: string; label: string; unit: string; values: number[] }[];
+}
+
+// ─── 회원조회 (DW 2026-12-29, 조회만) ─────────────────────────────────────
+
+export interface MemberListItem {
+  id: number;
+  nickname: string;
+  /** 가린 이메일 */
+  email: string;
+  providers: string[];
+  tier: Tier;
+  created_at: string | null;
+  last_active_at: string | null;
+  areas: string[];
+  is_test: boolean;
+  deleted: boolean;
+}
+
+export interface MemberList {
+  items: MemberListItem[];
+  total: number;
+}
+
+export interface MemberDetail {
+  id: number;
+  nickname: string;
+  email: string;
+  tier: Tier;
+  created_at: string | null;
+  last_active_at: string | null;
+  is_test: boolean;
+  deleted_at: string | null;
+  logins: { provider: string; email: string; created_at: string }[];
+  subscriptions: {
+    product_code: string;
+    plan: string;
+    channel: string;
+    status: string;
+    auto_renew: boolean;
+    is_trial: boolean;
+    environment: string;
+    started_at: string;
+    access_until: string;
+    cancelled_at: string | null;
+  }[];
+  payments: {
+    product_code: string;
+    channel: string;
+    amount_krw: number;
+    amount: number;
+    currency: string;
+    status: string;
+    paid_at: string;
+    refunded_at: string | null;
+  }[];
+  grants: { plan: string; starts_at: string; expires_at: string | null; revoked_at: string | null; note: string }[];
+  free_member: boolean;
+  selection: {
+    areas: string[];
+    packs: string[];
+    pack_names: string[];
+    services: string[];
+    updated_at: string;
+    swaps_30d: number;
+    nationwide: boolean;
+  } | null;
+  push: { daily_enabled: boolean; daily_time: string };
+  devices: { platform: string; app_version: string; active: boolean; updated_at: string | null }[];
+  profile: {
+    business_name: string;
+    business_type: string;
+    business_address: string;
+    personal_phone: string;
+    business_phone: string;
+    email: string;
+    birth_year: number;
+    privacy_agreed_at: string | null;
+  } | null;
+  referral: { code: string; created_at: string } | null;
+  contacts: { id: number; category: string; status: string; snippet: string; created_at: string; answered_at: string | null }[];
+  saved_stores: number;
+  views: { actor: string; kind: "detail" | "reveal"; created_at: string }[];
+}
+
+export interface MemberContactInfo {
+  emails: string[];
+  personal_phone: string;
+  business_phone: string;
+  birth_date: string;
+}
+
+export const PROVIDER_NAMES: Record<string, string> = {
+  kakao: "카카오",
+  apple: "애플",
+  google: "구글",
+  naver: "네이버",
+  device: "둘러보기",
+  web: "PC 웹",
+  test: "테스트",
+};

@@ -59,6 +59,9 @@ func fakeOpencallOps(t *testing.T) *httptest.Server {
 	})
 	mux.HandleFunc("PATCH /api/admin/referral-codes/{code}", echo)
 	mux.HandleFunc("DELETE /api/admin/referral-codes/{code}", echo)
+	mux.HandleFunc("GET /api/admin/members", echo)
+	mux.HandleFunc("GET /api/admin/members/{id}", echo)
+	mux.HandleFunc("POST /api/admin/members/{id}/reveal", echo)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
@@ -120,6 +123,16 @@ func TestOpencallContactsProxy(t *testing.T) {
 			map[string]string{"method": "DELETE", "path": "/api/admin/referral-codes/banchan", "body": ""}},
 		{"code delete without json", "DELETE", "/api/opencall/referral-codes/banchan", "", "", 415, nil},
 		{"code delete bad code", "DELETE", "/api/opencall/referral-codes/A-B", "application/json", `{}`, 400, nil},
+		{"members", "GET", "/api/opencall/members?q=송도&tier=regular&from=2026-12-01&to=2026-12-28&test=1&limit=50&offset=0&x=1", "", "", 200,
+			map[string]string{"path": "/api/admin/members", "query": "from=2026-12-01&limit=50&offset=0&q=%EC%86%A1%EB%8F%84&test=1&tier=regular&to=2026-12-28"}},
+		{"members bad tier", "GET", "/api/opencall/members?tier=vip", "", "", 400, nil},
+		{"members bad date", "GET", "/api/opencall/members?from=12-01", "", "", 400, nil},
+		{"members bad limit", "GET", "/api/opencall/members?limit=500", "", "", 400, nil},
+		{"member", "GET", "/api/opencall/members/12", "", "", 200, map[string]string{"path": "/api/admin/members/12", "admin": "dev@example.com"}},
+		{"member bad id", "GET", "/api/opencall/members/0", "", "", 400, nil},
+		{"reveal", "POST", "/api/opencall/members/12/reveal", "application/json", `{}`, 200,
+			map[string]string{"method": "POST", "path": "/api/admin/members/12/reveal", "body": `{}`, "admin": "dev@example.com"}},
+		{"reveal form post (csrf)", "POST", "/api/opencall/members/12/reveal", "application/x-www-form-urlencoded", "", 415, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
